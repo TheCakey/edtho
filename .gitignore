@@ -5,3 +5,6 @@ logs/
 *.log
 
 .env
+
+# Serverless Framework build artifacts
+.serverless/

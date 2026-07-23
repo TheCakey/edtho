@@ -13,7 +13,9 @@ const connectDB = require("./config/database");
 const Note = require("./models/Note");
 const app = express();
 const port = process.env.PORT || 3000;
-const cron = require("node-cron");
+// node-cron is not used in Lambda (cron jobs run via AWS EventBridge → handler.js cronHandler)
+// Kept here so local `node server.js` still schedules jobs if you uncomment below.
+// const cron = require("node-cron");
 const { getClientInfo } = require("./utils/analytics");
 const {
   hashPassword,
@@ -27,8 +29,16 @@ const Visit = require("./models/Visit");
 const JobLog = require("./models/JobLog");
 // const { cryptoEncrypt, cryptoDecrypt } = require("./utils/cryptoValidator");
 
+// Detect Lambda environment (AWS sets this automatically; never set locally)
+const isLambda = !!process.env.AWS_LAMBDA_FUNCTION_NAME;
+
 // Connect to MongoDB
-connectDB();
+// In Lambda, connectDB() is called in handler.js (outside the handler function)
+// so the connection is reused across warm invocations.
+// Locally (node server.js / nodemon), connectDB() is called here.
+if (!isLambda) {
+  connectDB();
+}
 
 // Security middleware
 app.use(
@@ -592,58 +602,66 @@ app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
-// Handle graceful shutdown
-process.on("SIGTERM", () => {
-  logger.info("SIGTERM received, shutting down gracefully");
-  mongoose.connection.close();
-  server.close(() => {
-    logger.info("Server closed");
-    process.exit(0);
+// ─────────────────────────────────────────────────────────────────────────────
+// GRACEFUL SHUTDOWN (EC2 / local only)
+// Lambda does not send SIGTERM in a meaningful way — this block is a no-op
+// in Lambda but harmless to keep for local/EC2 compatibility.
+// ─────────────────────────────────────────────────────────────────────────────
+// process.on("SIGTERM", () => {
+//   logger.info("SIGTERM received, shutting down gracefully");
+//   mongoose.connection.close();
+//   server.close(() => {
+//     logger.info("Server closed");
+//     process.exit(0);
+//   });
+// });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// START LOCAL SERVER
+// In Lambda, handler.js is the entry point — app.listen() must NOT be called.
+// Locally (nodemon / node server.js), we always start the Express server.
+// ─────────────────────────────────────────────────────────────────────────────
+if (!isLambda) {
+  const server = app.listen(port, () => {
+    logger.info(`Server is running locally on port ${port}`);
   });
-});
+}
 
-// Start server
-const server = app.listen(port, () => {
-  logger.info(`Server is running on port ${port}`);
-});
+// ─────────────────────────────────────────────────────────────────────────────
+// CRON JOBS — moved to AWS EventBridge Scheduled Rules → handler.js cronHandler
+// Uncomment below ONLY when running on EC2 / a long-lived server (not Lambda).
+// ─────────────────────────────────────────────────────────────────────────────
+// cron.schedule("0 4 * * *", async () => {
+//   try {
+//     const result = await Note.deleteMany({
+//       $or: [{ content: null }, { content: "" }],
+//     });
+//     await JobLog.create({
+//       jobName: "delete-empty-notes",
+//       totalCount: result.deletedCount,
+//     });
+//     logger.info(`Cronjob: Deleted ${result.deletedCount} empty notes at 4 AM`);
+//   } catch (error) {
+//     logger.error("Cronjob error deleting empty notes:", error);
+//   }
+// });
 
-// Run cleanup cron job every day at 4 AM
-cron.schedule("0 4 * * *", async () => {
-  try {
-    const result = await Note.deleteMany({
-      $or: [{ content: null }, { content: "" }],
-    });
-
-      await JobLog.create({
-      jobName: "delete-empty-notes",
-      totalCount: result.deletedCount,
-    });
-
-    logger.info(`Cronjob: Deleted ${result.deletedCount} empty notes at 4 AM`);
-  } catch (error) {
-    logger.error("Cronjob error deleting empty notes:", error);
-  }
-});
-
-cron.schedule("30 4 * * *", async () => {
-  try {
-    const oneYearAgo = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000);
-
-    const result = await Note.deleteMany({
-      lastVisitedAt: { $lt: oneYearAgo },
-    });
-
-     await JobLog.create({
-      jobName: "delete-old-notes",
-      totalCount: result.deletedCount,
-    });
-
-    logger.info(
-      `Cronjob: Deleted ${result.deletedCount} notes not visited in over a year at 4:30 AM`
-    );
-  } catch (error) {
-    logger.error("Cronjob error deleting old notes:", error);
-  }
-});
+// cron.schedule("30 4 * * *", async () => {
+//   try {
+//     const oneYearAgo = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000);
+//     const result = await Note.deleteMany({
+//       lastVisitedAt: { $lt: oneYearAgo },
+//     });
+//     await JobLog.create({
+//       jobName: "delete-old-notes",
+//       totalCount: result.deletedCount,
+//     });
+//     logger.info(
+//       `Cronjob: Deleted ${result.deletedCount} notes not visited in over a year at 4:30 AM`
+//     );
+//   } catch (error) {
+//     logger.error("Cronjob error deleting old notes:", error);
+//   }
+// });
 
 module.exports = app;

@@ -108,7 +108,6 @@ package:
     - "!node_modules/ajv/**"
     - "!node_modules/lodash/**"
     - "!node_modules/axios/**"
-    - "!node_modules/async/**"
     - "!node_modules/v8-to-istanbul/**"
     - "!node_modules/jsep/**"
     - "!node_modules/jsonpath-plus/**"

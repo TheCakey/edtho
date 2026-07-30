@@ -1,4 +1,4 @@
-const bcrypt = require("bcrypt");
+const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
 const { CRYPTO_IV, CRYPTO_ACCESS_TOKEN_KEY } = require("../config/envVariable");
 

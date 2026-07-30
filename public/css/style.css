@@ -91,30 +91,7 @@ h1 {
   opacity: 0.9;
 }
 
-.ad-sidebar-left {
-  position: fixed;
-  left: 20px;
-  top: 100px;
-  width: 140px;
-  /* Slimmer for the gutter */
-  min-width: 140px;
-  background: transparent;
-  /* No white box if ad fails to load */
-  padding: 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 400px;
-  z-index: 500;
-}
 
-@media (max-width: 1440px) {
-
-  /* Hide if screen is too small to show it in the gutter without overlap */
-  .ad-sidebar-left {
-    display: none;
-  }
-}
 
 .editor-container {
   background: white;

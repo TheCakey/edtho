@@ -1,181 +1,277 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Edutho - Private, Secure Online Notepad</title>
 
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Edutho - Private, Secure Online Notepad</title>
+    <meta
+      name="description"
+      content="Edutho is a fast, secure, anonymous online notepad and code snippet tool. No login required. Share private notes or text instantly via unique links."
+    />
 
-  <meta name="description"
-    content="Edutho is a fast, secure, anonymous online notepad and code snippet tool. No login required. Share private notes or text instantly via unique links.">
+    <meta
+      name="keywords"
+      content="online notepad, anonymous notepad, no login notepad, secure note sharing, private note app, temporary notes, paste code online, share text securely"
+    />
+    <meta name="author" content="Edutho Team" />
+    <meta name="robots" content="index, follow" />
+    <!-- Open Graph -->
+    <meta
+      property="og:title"
+      content="Edutho - Private, Secure Online Notepad"
+    />
+    <meta
+      property="og:description"
+      content="Create and share private, encrypted notes easily and securely."
+    />
+    <meta
+      property="og:image"
+      content="https://edutho.in/assets/preview-image.png"
+    />
+    <meta property="og:url" content="https://edutho.in/" />
+    <meta property="og:type" content="website" />
 
-  <meta name="keywords"
-    content="online notepad, anonymous notepad, no login notepad, secure note sharing, private note app, temporary notes, paste code online, share text securely" />
-  <meta name="author" content="Edutho Team" />
-  <meta name="robots" content="index, follow" />
-  <!-- Open Graph -->
-  <meta property="og:title" content="Edutho - Private, Secure Online Notepad" />
-  <meta property="og:description" content="Create and share private, encrypted notes easily and securely." />
-  <meta property="og:image" content="https://edutho.in/assets/preview-image.png" />
-  <meta property="og:url" content="https://edutho.in/" />
-  <meta property="og:type" content="website" />
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="Edutho - Private, Secure Online Notepad"
+    />
+    <meta
+      name="twitter:description"
+      content="Create and share private, encrypted notes easily and securely."
+    />
+    <meta
+      name="twitter:image"
+      content="https://edutho.in/assets/preview-image.png"
+    />
+    <meta name="twitter:site" content="@Edutho" />
+    <meta name="twitter:creator" content="@Edutho" />
 
-  <!-- Twitter Card -->
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Edutho - Private, Secure Online Notepad" />
-  <meta name="twitter:description" content="Create and share private, encrypted notes easily and securely." />
-  <meta name="twitter:image" content="https://edutho.in/assets/preview-image.png" />
-  <meta name="twitter:site" content="@Edutho" />
-  <meta name="twitter:creator" content="@Edutho" />
+    <!-- Dublin Core Metadata (optional, for better indexing) -->
+    <meta name="DC.title" content="Edutho - Private, Secure Online Notepad" />
+    <meta name="DC.creator" content="Edutho Team" />
+    <meta
+      name="DC.description"
+      content="Create and share private, encrypted notes easily and securely."
+    />
+    <meta name="DC.language" content="en" />
+    <link rel="canonical" href="https://edutho.in/" />
 
-  <!-- Dublin Core Metadata (optional, for better indexing) -->
-  <meta name="DC.title" content="Edutho - Private, Secure Online Notepad" />
-  <meta name="DC.creator" content="Edutho Team" />
-  <meta name="DC.description" content="Create and share private, encrypted notes easily and securely." />
-  <meta name="DC.language" content="en" />
-  <link rel="canonical" href="https://edutho.in/" />
+    <meta name="application-name" content="Edutho" />
+    <meta name="apple-mobile-web-app-title" content="Edutho" />
+    <meta name="theme-color" content="#ffffff" />
+    <!-- Language Declaration -->
+    <meta http-equiv="content-language" content="en" />
 
-  <meta name="application-name" content="Edutho" />
-  <meta name="apple-mobile-web-app-title" content="Edutho" />
-  <meta name="theme-color" content="#ffffff" />
-  <!-- Language Declaration -->
-  <meta http-equiv="content-language" content="en" />
+    <!-- Referrer Policy -->
+    <meta name="referrer" content="no-referrer-when-downgrade" />
+    <link rel="icon" type="image/x-icon" href="/assets/icons8-share-96.png" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/css/style.css" />
 
-  <!-- Referrer Policy -->
-  <meta name="referrer" content="no-referrer-when-downgrade" />
-  <link rel="icon" type="image/x-icon" href="/assets/icons8-share-96.png" />
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/style.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Edutho",
+        "applicationCategory": "Utility",
+        "operatingSystem": "Web",
+        "description": "A private, secure, anonymous online notepad with no login required for encrypted text and code sharing.",
+        "url": "https://edutho.in/",
+        "creator": {
+          "@type": "Organization",
+          "name": "Edutho"
+        }
+      }
+    </script>
+    <!-- Google tag (gtag.js) -->
+    <script
+      async
+      src="https://www.googletagmanager.com/gtag/js?id=G-263L0SHW0D"
+    ></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag("js", new Date());
 
-  <script type="application/ld+json">
-{
-  "@context":"https://schema.org",
-  "@type":"SoftwareApplication",
-  "name":"Edutho",
-  "applicationCategory":"Utility",
-  "operatingSystem":"Web",
-  "description":"A private, secure, anonymous online notepad with no login required for encrypted text and code sharing.",
-  "url":"https://edutho.in/",
-  "creator":{
-     "@type":"Organization",
-     "name":"Edutho"
-  }
-}
-</script>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-263L0SHW0D"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag() { dataLayer.push(arguments); }
-    gtag('js', new Date());
+      gtag("config", "G-263L0SHW0D");
+    </script>
+  </head>
 
-    gtag('config', 'G-263L0SHW0D');
-  </script>
-</head>
+  <body>
+    <!-- Seo Purpose -->
+    <h1 class="visually-hidden">
+      Secure Online Notepad - Private Note Sharing App
+    </h1>
+    <h1 class="visually-hidden">
+      Secure Online Notepad for Private and Encrypted Notes
+    </h1>
+    <h1 class="visually-hidden">
+      Fast and Easy Online Note Taking with Custom URLs
+    </h1>
+    <h1 class="visually-hidden">
+      Private Note Sharing Platform with Password Protection
+    </h1>
+    <h1 class="visually-hidden">
+      Encrypted Online Notepad to Safely Store Your Notes
+    </h1>
+    <h1 class="visually-hidden">
+      Share Notes Securely with Password and Custom Links
+    </h1>
+    <h1 class="visually-hidden">
+      Best Online Notepad for Confidential and Temporary Notes
+    </h1>
+    <h1 class="visually-hidden">
+      Create, Edit and Share Private Notes Online Instantly
+    </h1>
+    <h1 class="visually-hidden">
+      Safe and Private Online Notepad with Visit Tracking
+    </h1>
+    <h1 class="visually-hidden">
+      Your Go-To Online Notepad for Secure Note Management
+    </h1>
+    <h1 class="visually-hidden">
+      Encrypted Notes and Password-Protected Online Notepad
+    </h1>
 
-<body>
-  <!-- Seo Purpose -->
-  <h1 class="visually-hidden">Secure Online Notepad - Private Note Sharing App</h1>
-  <h1 class="visually-hidden">Secure Online Notepad for Private and Encrypted Notes</h1>
-  <h1 class="visually-hidden">Fast and Easy Online Note Taking with Custom URLs</h1>
-  <h1 class="visually-hidden">Private Note Sharing Platform with Password Protection</h1>
-  <h1 class="visually-hidden">Encrypted Online Notepad to Safely Store Your Notes</h1>
-  <h1 class="visually-hidden">Share Notes Securely with Password and Custom Links</h1>
-  <h1 class="visually-hidden">Best Online Notepad for Confidential and Temporary Notes</h1>
-  <h1 class="visually-hidden">Create, Edit and Share Private Notes Online Instantly</h1>
-  <h1 class="visually-hidden">Safe and Private Online Notepad with Visit Tracking</h1>
-  <h1 class="visually-hidden">Your Go-To Online Notepad for Secure Note Management</h1>
-  <h1 class="visually-hidden">Encrypted Notes and Password-Protected Online Notepad</h1>
+    <div id="app">
+      <header>
+        <h1 class="headText">Edutho</h1>
+        <h1 class="seo-h1">Edutho – Private, No-Login Online Notepad</h1>
 
-  <div id="app">
-    <header>
-      <h1 class="headText">Edutho </h1>
-      <h1 class="seo-h1">Edutho – Private, No-Login Online Notepad</h1>
-
-      <div class="controls">
-        <button id="newNote" class="btn primary">New Note</button>
-        <button id="customUrlBtn" class="btn" title="Set Custom URL">
-          Custom URL🔗
-        </button>
-        <button id="passwordBtn" class="btn" title="Set Password">Lock 🔒</button>
-        <button id="copyURL" class="btn success">Copy Link</button>
-      </div>
-    </header>
-
-    <main>
-      <div id="status" class="status"></div>
-
-      <div class="editor-container">
-        <div class="editor-header">
-          <button id="copyAll" class="btn icon" title="Copy note content" aria-label="Copy note content">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M16 1H4C2.895 1 2 1.895 2 3v12h2V3h12V1z" fill="currentColor" />
-              <path
-                d="M20 5H8c-1.105 0-2 .895-2 2v14c0 1.105.895 2 2 2h12c1.105 0 2-.895 2-2V7c0-1.105-.895-2-2-2zm0 16H8V7h12v14z"
-                fill="currentColor" />
-            </svg>
+        <div class="controls">
+          <button id="newNote" class="btn primary">New Note</button>
+          <button id="customUrlBtn" class="btn" title="Set Custom URL">
+            Custom URL🔗
           </button>
-          <div id="lineCount" class="line-count">0/1500</div>
+          <button id="passwordBtn" class="btn" title="Set Password">
+            Lock 🔒
+          </button>
+          <button id="copyURL" class="btn success">Copy Link</button>
         </div>
+      </header>
 
-        <textarea id="noteContent" placeholder="Start typing your note here..." style="height: 500px;"></textarea>
-      </div>
-    </main>
+      <main>
+        <div id="status" class="status"></div>
 
-    <div id="settingsModal" class="modal">
-      <div class="modal-content">
-        <span class="close">&times;</span>
-        <h3 id="modalTitle"></h3>
-
-        <div id="urlSettings" class="settings-section">
-          <input type="text" id="customPathInput" placeholder="Enter custom URL" />
-          <button id="updateSlugBtn" class="btn primary">Update URL</button>
-        </div>
-
-        <div id="passwordSettings" class="settings-section">
-          <input type="password" id="notePassword" placeholder="Enter password (min 4 , Max 20 characters)"
-            minlength="4" maxlength="20" />
-          <div class="error-message"></div>
-          <div class="password-strength">
-            <div class="password-strength-bar"></div>
-            <div class="password-strength-text"></div>
+        <div class="editor-container">
+          <div class="editor-header">
+            <button
+              id="copyAll"
+              class="btn icon"
+              title="Copy note content"
+              aria-label="Copy note content"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M16 1H4C2.895 1 2 1.895 2 3v12h2V3h12V1z"
+                  fill="currentColor"
+                />
+                <path
+                  d="M20 5H8c-1.105 0-2 .895-2 2v14c0 1.105.895 2 2 2h12c1.105 0 2-.895 2-2V7c0-1.105-.895-2-2-2zm0 16H8V7h12v14z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
+            <div id="lineCount" class="line-count">0/15000</div>
           </div>
-          <button id="updatePasswordBtn" class="btn primary">
-            Set Password
-          </button>
+
+          <textarea
+            id="noteContent"
+            placeholder="Start typing your note here..."
+            style="height: 500px"
+          ></textarea>
+        </div>
+      </main>
+
+      <div id="settingsModal" class="modal">
+        <div class="modal-content">
+          <span class="close">&times;</span>
+          <h3 id="modalTitle"></h3>
+
+          <div id="urlSettings" class="settings-section">
+            <input
+              type="text"
+              id="customPathInput"
+              placeholder="Enter custom URL"
+            />
+            <button id="updateSlugBtn" class="btn primary">Update URL</button>
+          </div>
+
+          <div id="passwordSettings" class="settings-section">
+            <input
+              type="password"
+              id="notePassword"
+              placeholder="Enter password (min 4 , Max 20 characters)"
+              minlength="4"
+              maxlength="20"
+            />
+            <div class="error-message"></div>
+            <div class="password-strength">
+              <div class="password-strength-bar"></div>
+              <div class="password-strength-text"></div>
+            </div>
+            <button id="updatePasswordBtn" class="btn primary">
+              Set Password
+            </button>
+          </div>
         </div>
       </div>
     </div>
-  </div>
 
-  <footer class="site-footer">
-    <nav class="footer-nav">
-      <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy</a>
-      <span> | </span>
-      <a href="/terms" target="_blank" rel="noopener noreferrer">Terms</a>
-      <span> | </span>
-      <a href="/contact" target="_blank" rel="noopener noreferrer">Contact Us</a>
-      <span> | </span>
-      <a href="/about" target="_blank" rel="noopener noreferrer">About Us</a>
-    </nav>
-  </footer>
+    <footer class="site-footer">
+      <nav class="footer-nav">
+        <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy</a>
+        <span> | </span>
+        <a href="/terms" target="_blank" rel="noopener noreferrer">Terms</a>
+        <span> | </span>
+        <a href="/contact" target="_blank" rel="noopener noreferrer"
+          >Contact Us</a
+        >
+        <span> | </span>
+        <a href="/about" target="_blank" rel="noopener noreferrer">About Us</a>
+      </nav>
+    </footer>
 
-  <p style="visibility:hidden; height:0; overflow:hidden;">
-    online notepad, secure notes, anonymous notepad, paste tool, share text via link, private code paste, encrypted note
-    sharing, web notepad, no account notes, disposable note tool, quick text sharing
-  </p>
+    <p style="visibility: hidden; height: 0; overflow: hidden">
+      online notepad, secure notes, anonymous notepad, paste tool, share text
+      via link, private code paste, encrypted note sharing, web notepad, no
+      account notes, disposable note tool, quick text sharing
+    </p>
 
-  <script src="/js/app.js"></script>
-  <script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js"
-    data-id="edutho" data-description="Support me on Buy me a coffee!" data-message="If Edutho is useful to you, your contribution means a lot❤️.
-" data-color="#5F7FFF" data-position="Right" data-x_margin="18" data-y_margin="18"></script>
+    <script src="/js/app.js"></script>
+    <script
+      data-name="BMC-Widget"
+      data-cfasync="false"
+      src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js"
+      data-id="edutho"
+      data-description="Support me on Buy me a coffee!"
+      data-message="If Edutho is useful to you, your contribution means a lot❤️.
+"
+      data-color="#5F7FFF"
+      data-position="Right"
+      data-x_margin="18"
+      data-y_margin="18"
+    ></script>
 
-  <script>
-    const options = ['Edutho..😌!', 'Edutho..🤝!', 'Edutho..🫂!'];
-    const header = document.querySelector('.headText');
-    const randomIndex = Math.floor(Math.random() * options.length);
-    header.textContent = options[randomIndex];
-  </script>
-</body>
-
+    <script>
+      const options = ["Edutho..😌!", "Edutho..🤝!", "Edutho..🫂!"];
+      const header = document.querySelector(".headText");
+      const randomIndex = Math.floor(Math.random() * options.length);
+      header.textContent = options[randomIndex];
+    </script>
+  </body>
 </html>

@@ -1,16 +1,23 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "edtho-notepad",
-  "main": "src/worker.js",
-  "compatibility_date": "2024-09-23",
-  "compatibility_flags": [
-    "nodejs_compat"
-  ],
-  "assets": {
-    "directory": "./public",
-    "binding": "ASSETS"
-  },
-  "observability": {
-    "enabled": true
-  }
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "edtho-notepad",
+	"main": "src/worker.js",
+	"compatibility_date": "2024-09-23",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"assets": {
+		"directory": "./public",
+		"binding": "ASSETS"
+	},
+	"observability": {
+		"enabled": true
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "edtho-db",
+			"database_id": "8ba34a72-b954-4894-9796-8e0d24ec8d52"
+		}
+	]
 }

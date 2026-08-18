@@ -278,7 +278,7 @@ if (copyAllBtn) {
 
   // Functions
   async function createNewNote() {
-    // Immediately create a new note with empty content and redirect to its slug
+    // Immediately create a new note with empty content and update history slug
     try {
       const response = await fetch("/api/notes", {
         method: "POST",
@@ -289,7 +289,11 @@ if (copyAllBtn) {
       });
       const result = await response.json();
       if (response.ok && result.id) {
-        window.location.replace(`/${result.id}`);
+        currentNoteId = result.id;
+        noteContent.value = "";
+        window.history.pushState({}, "", `/${result.id}`);
+        updateLineCount();
+        showStatus("New note created", "success");
       } else {
         showStatus(result.error || "Failed to create note", "error");
       }
@@ -299,30 +303,29 @@ if (copyAllBtn) {
   }
 
   async function createNoteWithId(id) {
-  try {
-    const response = await fetch("/api/notes", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ content: "", customPath: id }),
-    });
+    try {
+      const response = await fetch("/api/notes", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ content: "", customPath: id }),
+      });
 
-    const result = await response.json();
+      const result = await response.json();
 
-    if (!response.ok) {
-      throw new Error(result.error || "Failed to create new note with custom ID");
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to create new note with custom ID");
+      }
+
+      currentNoteId = id;
+      noteContent.value = "";
+      showStatus("New note ready", "success");
+      updateLineCount();
+    } catch (error) {
+      showStatus(error.message, "error");
     }
-
-    currentNoteId = id;
-    noteContent.value = "";
-    showStatus("New note created with custom ID", "success");
-    updateLineCount();
-  } catch (error) {
-    showStatus(error.message, "error");
   }
-}
-
 
   async function autoCreateNote() {
     try {
@@ -335,7 +338,9 @@ if (copyAllBtn) {
       });
       const result = await response.json();
       if (response.ok && result.id) {
-        window.location.replace(`/${result.id}`);
+        currentNoteId = result.id;
+        window.history.replaceState({}, "", `/${result.id}`);
+        updateLineCount();
       } else {
         showStatus(result.error || "Failed to create note", "error");
       }
@@ -343,6 +348,7 @@ if (copyAllBtn) {
       showStatus("Failed to create note", "error");
     }
   }
+
   async function saveNote() {
     try {
       const content = noteContent.value.trim();
@@ -382,17 +388,16 @@ if (copyAllBtn) {
       const response = await fetch(`/api/notes/${id}`);
       const data = await response.json();
 
-      if (!response.ok) {
-        // throw new Error(data.error || "Failed to load note");
-          await createNoteWithId(id);
-          return
+      if (response.status === 404 || (data && data.exists === false)) {
+        console.warn("Note does not exist, creating with ID:", id);
+        await createNoteWithId(id);
+        return;
       }
 
-     if (!data.exists) {
-  console.warn("Note not found, creating new note with given ID...");
-  await createNoteWithId(id);
-  return;
-}
+      if (!response.ok) {
+        showStatus(data.error || "Failed to load note", "error");
+        return;
+      }
 
       currentNoteId = id;
 
@@ -407,11 +412,8 @@ if (copyAllBtn) {
       showStatus("Note loaded successfully", "success");
       updateLineCount();
     } catch (error) {
-      showStatus(error.message, "error");
-      window.location.href = "/";
-      // if (error.message === "Note not found") {
-      //   // window.location.href = "/";
-      // }
+      console.error("Error loading note:", error);
+      showStatus(error.message || "Failed to load note", "error");
     }
   }
 

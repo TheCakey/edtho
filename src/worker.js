@@ -1,36 +1,17 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import { MongoClient } from "mongodb";
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 
 const app = new Hono();
 
-// Global MongoDB connection cache across warm worker isolates
-let cachedClient = null;
-
-async function getDB(env) {
-  const uri = env.MONGODB_URI;
-  if (!uri) {
-    throw new Error("MONGODB_URI is not set in environment secrets");
+// Helper to get D1 Database binding
+function getDB(c) {
+  const db = c.env.DB || c.env.edtho_db;
+  if (!db) {
+    throw new Error("D1 database binding (DB) is not configured in wrangler.jsonc");
   }
-
-  if (cachedClient) {
-    try {
-      return cachedClient.db();
-    } catch {
-      cachedClient = null;
-    }
-  }
-
-  const client = new MongoClient(uri, {
-    serverSelectionTimeoutMS: 5000,
-    socketTimeoutMS: 30000,
-  });
-
-  await client.connect();
-  cachedClient = client;
-  return client.db();
+  return db;
 }
 
 // Security Middleware
@@ -76,10 +57,17 @@ function generateRandomId(length = 8) {
     .slice(0, length);
 }
 
+const DEFAULT_KEY = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
+
+function getCryptoKey(key) {
+  return key || DEFAULT_KEY;
+}
+
 function encryptContent(content, accessTokenKey) {
   if (!content) return "";
   try {
-    const key = Buffer.from(accessTokenKey, "hex").slice(0, 16);
+    const k = getCryptoKey(accessTokenKey);
+    const key = Buffer.from(k, "hex").slice(0, 16);
     const contentBuffer = Buffer.from(content, "utf8");
     const encrypted = Buffer.alloc(contentBuffer.length);
 
@@ -97,8 +85,9 @@ function encryptContent(content, accessTokenKey) {
 function decryptContent(encryptedContent, accessTokenKey) {
   if (!encryptedContent) return "";
   try {
+    const k = getCryptoKey(accessTokenKey);
+    const key = Buffer.from(k, "hex").slice(0, 16);
     const encrypted = Buffer.from(encryptedContent, "base64");
-    const key = Buffer.from(accessTokenKey, "hex").slice(0, 16);
     const decrypted = Buffer.alloc(encrypted.length);
 
     for (let i = 0; i < encrypted.length; i++) {
@@ -114,7 +103,8 @@ function decryptContent(encryptedContent, accessTokenKey) {
 
 function encryptNoteId(id, accessTokenKey) {
   if (!id || typeof id !== "string") throw new Error("Invalid note ID");
-  const hmac = crypto.createHmac("sha256", accessTokenKey);
+  const k = getCryptoKey(accessTokenKey);
+  const hmac = crypto.createHmac("sha256", k);
   hmac.update(id.toLowerCase());
   const fullDigest = hmac.digest();
   const truncated = fullDigest.slice(0, 9);
@@ -133,7 +123,7 @@ async function comparePassword(password, hash) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// API ROUTES (MongoDB Atlas)
+// API ROUTES (Powered by Cloudflare D1 Serverless Database)
 // ─────────────────────────────────────────────────────────────────────────────
 
 // 1. Create a new note
@@ -153,28 +143,25 @@ app.post("/api/notes", async (c) => {
     customPath = customPath?.toLowerCase();
     let id = (customPath || generateRandomId()).toLowerCase();
 
-    const db = await getDB(c.env);
+    const db = getDB(c);
     const encryptId = encryptNoteId(id, c.env.CRYPTO_ACCESS_TOKEN_KEY);
 
     if (customPath) {
-      const existingNote = await db.collection("notes").findOne({ id: encryptId });
-      if (existingNote) {
+      const existing = await db.prepare(
+        "SELECT id FROM notes WHERE id = ?"
+      ).bind(encryptId).first();
+
+      if (existing) {
         return c.json({ error: "Custom URL already taken" }, 400);
       }
     }
 
     const encryptedContent = encryptContent(content || "", c.env.CRYPTO_ACCESS_TOKEN_KEY);
-    const now = new Date();
+    const now = new Date().toISOString();
 
-    await db.collection("notes").insertOne({
-      id: encryptId,
-      content: encryptedContent,
-      password: null,
-      visitCount: 0,
-      lastVisitedAt: now,
-      createdAt: now,
-      updatedAt: now,
-    });
+    await db.prepare(
+      "INSERT INTO notes (id, content, password, visitCount, lastVisitedAt, createdAt, updatedAt) VALUES (?, ?, NULL, 0, ?, ?, ?)"
+    ).bind(encryptId, encryptedContent, now, now, now).run();
 
     return c.json({ id, success: true }, 201);
   } catch (error) {
@@ -192,21 +179,29 @@ app.get("/api/notes/:id", async (c) => {
   }
 
   try {
-    const db = await getDB(c.env);
+    const db = getDB(c);
     const encryptId = encryptNoteId(id, c.env.CRYPTO_ACCESS_TOKEN_KEY);
-
-    // Fetch and update visit count & timestamp atomically
-    const note = await db.collection("notes").findOneAndUpdate(
-      { id: encryptId },
-      {
-        $inc: { visitCount: 1 },
-        $set: { lastVisitedAt: new Date() },
-      },
-      { returnDocument: "after" }
-    );
+    const note = await db.prepare(
+      "SELECT * FROM notes WHERE id = ?"
+    ).bind(encryptId).first();
 
     if (!note) {
-      return c.json({ error: "Note not found" }, 404);
+      return c.json({ error: "Note not found", exists: false }, 404);
+    }
+
+    // Safely update visit count in background without crashing the request
+    try {
+      const updatePromise = db.prepare(
+        "UPDATE notes SET visitCount = visitCount + 1, lastVisitedAt = ? WHERE id = ?"
+      ).bind(new Date().toISOString(), encryptId).run();
+
+      if (c.executionCtx && typeof c.executionCtx.waitUntil === "function") {
+        c.executionCtx.waitUntil(updatePromise);
+      } else {
+        await updatePromise;
+      }
+    } catch (visitErr) {
+      console.warn("Could not update visit count:", visitErr);
     }
 
     if (note.password) {
@@ -248,21 +243,15 @@ app.put("/api/notes/:id", async (c) => {
   }
 
   try {
-    const db = await getDB(c.env);
+    const db = getDB(c);
     const encryptId = encryptNoteId(id, c.env.CRYPTO_ACCESS_TOKEN_KEY);
     const encryptedContent = encryptContent(content, c.env.CRYPTO_ACCESS_TOKEN_KEY);
 
-    const result = await db.collection("notes").updateOne(
-      { id: encryptId },
-      {
-        $set: {
-          content: encryptedContent,
-          updatedAt: new Date(),
-        },
-      }
-    );
+    const result = await db.prepare(
+      "UPDATE notes SET content = ?, updatedAt = ? WHERE id = ?"
+    ).bind(encryptedContent, new Date().toISOString(), encryptId).run();
 
-    if (result.matchedCount === 0) {
+    if (result.meta.changes === 0) {
       return c.json({ error: "Note not found" }, 404);
     }
 
@@ -284,26 +273,23 @@ app.put("/api/notes/:id/slug", async (c) => {
   }
 
   try {
-    const db = await getDB(c.env);
+    const db = getDB(c);
     const encryptId = encryptNoteId(id, c.env.CRYPTO_ACCESS_TOKEN_KEY);
     const newEncryptedSlug = encryptNoteId(newSlug, c.env.CRYPTO_ACCESS_TOKEN_KEY);
 
-    const existingNote = await db.collection("notes").findOne({ id: newEncryptedSlug });
-    if (existingNote) {
+    const existing = await db.prepare(
+      "SELECT id FROM notes WHERE id = ?"
+    ).bind(newEncryptedSlug).first();
+
+    if (existing) {
       return c.json({ error: "Custom URL already taken" }, 400);
     }
 
-    const result = await db.collection("notes").updateOne(
-      { id: encryptId },
-      {
-        $set: {
-          id: newEncryptedSlug,
-          updatedAt: new Date(),
-        },
-      }
-    );
+    const result = await db.prepare(
+      "UPDATE notes SET id = ?, updatedAt = ? WHERE id = ?"
+    ).bind(newEncryptedSlug, new Date().toISOString(), encryptId).run();
 
-    if (result.matchedCount === 0) {
+    if (result.meta.changes === 0) {
       return c.json({ error: "Note not found" }, 404);
     }
 
@@ -329,21 +315,15 @@ app.post("/api/notes/:id/password", async (c) => {
   }
 
   try {
-    const db = await getDB(c.env);
+    const db = getDB(c);
     const encryptId = encryptNoteId(id, c.env.CRYPTO_ACCESS_TOKEN_KEY);
     const hashedPassword = await hashPassword(password);
 
-    const result = await db.collection("notes").updateOne(
-      { id: encryptId },
-      {
-        $set: {
-          password: hashedPassword,
-          updatedAt: new Date(),
-        },
-      }
-    );
+    const result = await db.prepare(
+      "UPDATE notes SET password = ?, updatedAt = ? WHERE id = ?"
+    ).bind(hashedPassword, new Date().toISOString(), encryptId).run();
 
-    if (result.matchedCount === 0) {
+    if (result.meta.changes === 0) {
       return c.json({ error: "Note not found" }, 404);
     }
 
@@ -369,9 +349,11 @@ app.post("/api/notes/:id/unlock", async (c) => {
   }
 
   try {
-    const db = await getDB(c.env);
+    const db = getDB(c);
     const encryptId = encryptNoteId(id, c.env.CRYPTO_ACCESS_TOKEN_KEY);
-    const note = await db.collection("notes").findOne({ id: encryptId });
+    const note = await db.prepare(
+      "SELECT * FROM notes WHERE id = ?"
+    ).bind(encryptId).first();
 
     if (!note) {
       return c.json({ error: "Note not found" }, 404);
@@ -408,13 +390,11 @@ app.get("/api/stats", async (c) => {
   }
 
   try {
-    const db = await getDB(c.env);
-    const total = await db.collection("notes").countDocuments();
-    const protectedCount = await db.collection("notes").countDocuments({
-      password: { $ne: null },
-    });
+    const db = getDB(c);
+    const totalRow = await db.prepare("SELECT COUNT(*) as count FROM notes").first();
+    const protectedRow = await db.prepare("SELECT COUNT(*) as count FROM notes WHERE password IS NOT NULL").first();
 
-    return c.json({ total, protected: protectedCount });
+    return c.json({ total: totalRow?.count || 0, protected: protectedRow?.count || 0 });
   } catch (error) {
     console.error("Error fetching stats:", error);
     return c.json({ error: "Server error" }, 500);
@@ -429,15 +409,15 @@ app.post("/api/maintenance/cleanup", async (c) => {
   }
 
   try {
-    const db = await getDB(c.env);
-    const oneYearAgo = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000);
-    const result = await db.collection("notes").deleteMany({
-      lastVisitedAt: { $lt: oneYearAgo },
-    });
+    const db = getDB(c);
+    const oneYearAgo = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString();
+    const result = await db.prepare(
+      "DELETE FROM notes WHERE lastVisitedAt < ?"
+    ).bind(oneYearAgo).run();
 
     return c.json({
       success: true,
-      deleted: result.deletedCount,
+      deleted: result.meta.changes,
     });
   } catch (error) {
     console.error("Error cleaning up notes:", error);

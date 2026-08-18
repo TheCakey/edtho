@@ -22,7 +22,7 @@ const noteSchema = new mongoose.Schema({
   },
   lastVisitedAt: {
     type: Date,
-    default: null
+    default: Date.now
   }
 }, {
   timestamps: true // This will add createdAt and updatedAt fields automatically
@@ -30,8 +30,19 @@ const noteSchema = new mongoose.Schema({
 
 // Create indexes for better performance
 noteSchema.index({ createdAt: -1 });
-noteSchema.index({ lastVisitedAt: -1 });
 noteSchema.index({ visitCount: -1 });
+
+// TTL Index 1: Automatically deletes notes not visited in 365 days (1 year)
+noteSchema.index({ lastVisitedAt: 1 }, { expireAfterSeconds: 31536000 });
+
+// TTL Index 2: Automatically deletes empty/abandoned notes (content === "") after 24 hours (86400s)
+noteSchema.index(
+  { createdAt: 1 },
+  {
+    expireAfterSeconds: 86400,
+    partialFilterExpression: { content: "" }
+  }
+);
 
 // Create and export the Note model
 const Note = mongoose.model('Note', noteSchema);

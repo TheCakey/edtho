@@ -218,7 +218,7 @@ provider:
 # ─────────────────────────────────────────────────────────────────────────────
 functions:
 
-  # ── Main API Handler ───────────────────────────────────────────────────────
+  # ── Main API Handler (Only 1 Single Lambda Function) ──────────────────────
   # Handles ALL HTTP requests from API Gateway.
   # Express app processes each request just as it would on EC2.
   api:
@@ -234,38 +234,6 @@ functions:
           path: "/"
           method: ANY
 
-  # ── Cron Job 1: Delete Empty Notes (was node-cron "0 4 * * *") ────────────
-  # Fires every day at 4:00 AM UTC
-  cronCleanupEmpty:
-    handler: handler.cronHandler
-    description: "Delete notes with empty/null content — daily at 4:00 AM UTC"
-    timeout: 120           # Give cleanup jobs more time
-    memorySize: 128        # Cleanup jobs are lightweight
-    environment:
-      jobName: "delete-empty-notes"   # Passed directly as env var
-    events:
-      - schedule:
-          rate: cron(0 4 * * ? *)      # 4:00 AM UTC daily
-          enabled: true
-          input:
-            jobName: delete-empty-notes
-
-  # ── Cron Job 2: Delete Old Notes (was node-cron "30 4 * * *") ─────────────
-  # Fires every day at 4:30 AM UTC
-  cronCleanupOld:
-    handler: handler.cronHandler
-    description: "Delete notes not visited in over a year — daily at 4:30 AM UTC"
-    timeout: 120
-    memorySize: 128
-    environment:
-      jobName: "delete-old-notes"
-    events:
-      - schedule:
-          rate: cron(30 4 * * ? *)     # 4:30 AM UTC daily
-          enabled: true
-          input:
-            jobName: delete-old-notes
-
 # ─────────────────────────────────────────────────────────────────────────────
 # CUSTOM — serverless-offline settings for local development
 # ─────────────────────────────────────────────────────────────────────────────
@@ -275,3 +243,4 @@ custom:
     lambdaPort: 3002
     host: "0.0.0.0"
     noPrependStageInUrl: true  # Access routes without /dev/ prefix locally
+

@@ -8,3 +8,8 @@ logs/
 
 # Serverless Framework build artifacts
 .serverless/
+
+# Cloudflare Wrangler build artifacts and local secrets
+.wrangler/
+.dev.vars
+

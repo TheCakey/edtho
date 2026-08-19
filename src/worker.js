@@ -6,6 +6,16 @@ import bcrypt from "bcryptjs";
 
 const app = new Hono();
 
+// Global Error Handler for cleaner debugging
+app.onError((err, c) => {
+  console.error("Cloudflare Worker Error:", err);
+  return c.json({
+    error: "Internal Server Error",
+    message: err.message,
+    stack: err.stack
+  }, 500);
+});
+
 // Global MongoDB connection cache across warm worker isolates
 let cachedClient = null;
 
@@ -15,21 +25,14 @@ async function getDB(env) {
     throw new Error("MONGODB_URI is not set in environment secrets");
   }
 
-  if (cachedClient) {
-    try {
-      return cachedClient.db();
-    } catch {
-      cachedClient = null;
-    }
-  }
-
   const client = new MongoClient(uri, {
+    maxPoolSize: 1, // Serverless optimization: spawn only 1 connection
+    minPoolSize: 0,
     serverSelectionTimeoutMS: 5000,
-    socketTimeoutMS: 30000,
+    socketTimeoutMS: 5000, // Reduced socket timeout so we fail-fast if there is a network issue
   });
 
   await client.connect();
-  cachedClient = client;
   return client.db();
 }
 
@@ -469,7 +472,8 @@ app.all("*", async (c) => {
   }
 
   // Fallback to index.html for SPA note routes (e.g. /asif, /my-note-id)
-  url.pathname = "/index.html";
+  // We use "/" instead of "/index.html" to prevent Cloudflare Assets from issuing a 301 Redirect to the browser.
+  url.pathname = "/";
   return c.env.ASSETS.fetch(new Request(url.toString(), c.req.raw));
 });
 

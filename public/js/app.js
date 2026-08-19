@@ -300,6 +300,7 @@ if (copyAllBtn) {
 
   async function createNoteWithId(id) {
   try {
+    showLoading("Creating your note...");
     const response = await fetch("/api/notes", {
       method: "POST",
       headers: {
@@ -316,9 +317,11 @@ if (copyAllBtn) {
 
     currentNoteId = id;
     noteContent.value = "";
+    hideLoading();
     showStatus("New note created with custom ID", "success");
     updateLineCount();
   } catch (error) {
+    hideLoading();
     showStatus(error.message, "error");
   }
 }
@@ -326,6 +329,7 @@ if (copyAllBtn) {
 
   async function autoCreateNote() {
     try {
+      showLoading("Generating a new note...");
       const response = await fetch("/api/notes", {
         method: "POST",
         headers: {
@@ -335,16 +339,20 @@ if (copyAllBtn) {
       });
       const result = await response.json();
       if (response.ok && result.id) {
+        hideLoading();
         window.location.replace(`/${result.id}`);
       } else {
+        hideLoading();
         showStatus(result.error || "Failed to create note", "error");
       }
     } catch (error) {
+      hideLoading();
       showStatus("Failed to create note", "error");
     }
   }
   async function saveNote() {
     try {
+      showLoading("Saving changes...");
       const content = noteContent.value.trim();
       const data = { content };
 
@@ -370,8 +378,10 @@ if (copyAllBtn) {
         window.history.pushState({}, "", `/${result.id}`);
       }
 
+      hideLoading();
       showStatus("Note saved successfully", "success");
     } catch (error) {
+      hideLoading();
       showStatus(error.message, "error");
     }
   }
@@ -379,8 +389,18 @@ if (copyAllBtn) {
   // Update the loadNote function
   async function loadNote(id) {
     try {
+      showLoading("Loading note contents...");
       const response = await fetch(`/api/notes/${id}`);
-      const data = await response.json();
+      
+      let data;
+      const contentType = response.headers.get("content-type");
+      if (contentType && contentType.includes("application/json")) {
+        data = await response.json();
+      } else {
+        const text = await response.text();
+        console.error("API returned non-JSON response:", text);
+        throw new Error(`Server Error (${response.status}): ${text || response.statusText}`);
+      }
 
       if (!response.ok) {
         // throw new Error(data.error || "Failed to load note");
@@ -398,19 +418,25 @@ if (copyAllBtn) {
 
       // If note is password protected and not unlocked
       if (data.passwordProtected && !data.unlocked) {
+        hideLoading();
         showPasswordPromptModal(id);
         return;
       }
 
       // Note is either not password protected or already unlocked
       noteContent.value = data.content || "";
+      hideLoading();
       showStatus("Note loaded successfully", "success");
       updateLineCount();
     } catch (error) {
+      hideLoading();
+      console.error("Error loading note:", error);
       showStatus(error.message, "error");
-      window.location.href = "/";
-      // if (error.message === "Note not found") {
-      //   // window.location.href = "/";
+      // Only redirect to home page if it's a 404 or page/resource not found, not database errors
+      // if (error.message.includes("404") || error.message.toLowerCase().includes("not found")) {
+      //   setTimeout(() => {
+      //     window.location.href = "/";
+      //   }, 3000);
       // }
     }
   }
@@ -534,8 +560,23 @@ if (copyAllBtn) {
     status.textContent = message;
     status.className = "status show" + (type ? " " + type : "");
     setTimeout(() => {
-      status.className = "status" + (type ? " " + type : "");
+      // Don't hide if a loading state has taken over in the meantime
+      if (!status.classList.contains("loading")) {
+        status.className = "status" + (type ? " " + type : "");
+      }
     }, 3000);
+  }
+
+  function showLoading(message) {
+    const status = document.getElementById("status");
+    status.innerHTML = `<span class="spinner"></span> ${message}`;
+    status.className = "status show loading";
+  }
+
+  function hideLoading() {
+    const status = document.getElementById("status");
+    status.className = "status";
+    status.innerHTML = "";
   }
 
   // Auto-save functionality

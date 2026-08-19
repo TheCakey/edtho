@@ -448,9 +448,12 @@ app.all("*", async (c) => {
     return response;
   }
 
-  // Fallback to index.html for SPA note routes (e.g. /asif, /my-note-id)
-  url.pathname = "/index.html";
-  return c.env.ASSETS.fetch(new Request(url.toString(), c.req.raw));
+  // Fallback to root (index.html) for SPA note routes (e.g. /98a74dd1, /asif)
+  const rootUrl = new URL("/", c.req.url);
+  return c.env.ASSETS.fetch(new Request(rootUrl.toString(), {
+    method: "GET",
+    headers: c.req.raw.headers,
+  }));
 });
 
 export default app;
